@@ -26,10 +26,10 @@ supabase.auth.onAuthStateChange((evento) => {
   if (evento === 'SIGNED_OUT') volverAlIngreso();
 });
 
-// "Cerrar sesión" (todos los enlaces al ingreso): cerrar la sesión de Supabase antes de salir.
+// "Cerrar sesión" (enlaces con data-cerrar-sesion; no se busca por href porque Netlify reescribe ../index.html a /): cerrar la sesión de Supabase antes de salir.
 // Va en captura para adelantarse a la transición de página de cada pantalla.
 document.addEventListener('click', async (e) => {
-  const enlace = e.target.closest?.('a[href$="index.html"]');
+  const enlace = e.target.closest?.('[data-cerrar-sesion]');
   if (!enlace) return;
   e.preventDefault();
   e.stopImmediatePropagation();
