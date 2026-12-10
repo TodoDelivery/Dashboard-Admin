@@ -1,6 +1,6 @@
 import { supabase } from './conexion_supabase.js';
 import { cargarEstiloMapa } from './mapa_td.js';
-import { svgVehiculo, tipoVehiculo } from './vehiculo_mapa.js';
+import { crearPuckVehiculo, cambiarVehiculoPuck, rumboPuck, modoPuck } from './vehiculo_mapa.js';
 
 // Canal oficial de presencia de cadetes en SistemaCadetes
 const CADETES_PRESENCE_CHANNEL = 'cadetes-disponibles';
@@ -19,7 +19,7 @@ let activeOrderChannels = new Map();
 let mapa = null;
 let creandoMapa = false;
 let sinMapa = false;                    // sin WebGL o sin MapLibre: queda solo la lista
-const marcadores = new Map();           // id del cadete → { marker, el, popup, firma }
+const marcadores = new Map();           // id del cadete → { marker, el, puck, popup, pos, rumbo }
 let puckAdmin = null;                   // "Vos": la ubicación de quien mira el panel
 let registeredCadetesCache = [];
 
@@ -122,7 +122,7 @@ function resolveCadetePosition(c) {
   const viaje = viajeDe(c);
   const telemetria = telemetriaViajeMap.get(claveCadete(c));
   if (viaje && telemetria && telemetria.idPedido === viaje.idPedido) {
-    return { lat: telemetria.lat, lng: telemetria.lng, isLive: true, source: telemetria.source };
+    return { lat: telemetria.lat, lng: telemetria.lng, rumbo: telemetria.rumbo, isLive: true, source: telemetria.source };
   }
 
   // Sin coords_ts el cadete todavía transmite la ubicación por defecto: no es su posición real
@@ -347,9 +347,11 @@ function suscribirCanalPedidoEnCurso(idPedido, idCadete) {
         const primera = !telemetriaViajeMap.has(cadId);
 
         // 1. Guardar el GPS del viaje (aparte de Presence: un sync de presencia no lo borra)
+        const rumbo = payload.coords?.heading;
         telemetriaViajeMap.set(cadId, {
           lat: Number(lat),
           lng: Number(lng),
+          rumbo: Number.isFinite(Number(rumbo)) && rumbo !== null ? Number(rumbo) : null,
           idPedido,
           source: `GPS en viaje (Pedido #TD-${idPedido})`
         });
@@ -357,7 +359,7 @@ function suscribirCanalPedidoEnCurso(idPedido, idCadete) {
         // 2. Mover el marcador si ya está en el mapa
         const existente = marcadores.get(cadId);
         if (existente) {
-          existente.marker.setLngLat([Number(lng), Number(lat)]);
+          moverMarcador(existente, lng, lat, telemetriaViajeMap.get(cadId).rumbo);
         } else {
           updateMapMarkers();
         }
@@ -489,31 +491,33 @@ function injectMapAssets() {
       }
       #radar-mapa-aviso.oculto { opacity: 0; transform: translate(-50%, -6px); pointer-events: none; }
 
-      /* Cadetes: círculo con iniciales, borde del color del estado y pulso si está activo.
-         En viaje: adentro va su moto o su auto (scripts/vehiculo_mapa.js) y las iniciales en una etiqueta abajo */
-      .radar-cad {
-        position: relative; width: 40px; height: 40px; border-radius: 50%; cursor: pointer;
-        background: #18181F; border: 2px solid var(--color);
-        display: flex; align-items: center; justify-content: center;
-        font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 11px; color: #fff;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, .6);
+      /* Cadetes: su moto o su auto (scripts/vehiculo_mapa.js), igual que en las apps de cadetes y clientes.
+         En 3D (mapa inclinado) se arma en capas; plano, el dibujo 2D. El halo lleva el color del estado
+         (verde libre, rojo en viaje). Sin filtros CSS: preserve-3d se rompe con filter/opacity en el camino. */
+      .td-puck-raiz, .td-puck, .td-veh3d { transform-style: preserve-3d; }
+      .radar-veh { cursor: pointer; }
+      .td-puck { position: relative; width: 56px; height: 56px; pointer-events: none; --rumbo: 0deg; }
+      .td-puck__halo {
+        position: absolute; inset: 10px; border-radius: 9999px;
+        background: var(--halo, rgba(255, 90, 31, .3));
+        animation: radar-veh-pulso 2.2s ease-out infinite;
       }
-      .radar-cad__veh { display: flex; }
-      .radar-cad__veh svg { height: 30px; width: auto; overflow: visible; }
-      .radar-cad--viaje .radar-cad__ini {
-        position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%);
-        background: #18181F; border: 1px solid var(--color); border-radius: 9999px;
-        font-size: 9px; line-height: 14px; padding: 0 5px; white-space: nowrap;
+      .td-puck__cono {
+        position: absolute; left: 50%; top: -16px; width: 44px; height: 44px; margin-left: -22px;
+        background: radial-gradient(ellipse at 50% 100%, rgba(255, 90, 31, .45), rgba(255, 90, 31, 0) 70%);
+        clip-path: polygon(50% 100%, 0 0, 100% 0);
+        transition: opacity .3s;
       }
-      .radar-cad__pulso {
-        position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--color); background: var(--pulso);
-        animation: radar-ring-pulse 2s cubic-bezier(0, 0, .2, 1) infinite; pointer-events: none;
-      }
-      @keyframes radar-ring-pulse {
-        0% { transform: scale(1); opacity: .8; }
-        50% { transform: scale(1.4); opacity: .3; }
-        100% { transform: scale(1.8); opacity: 0; }
-      }
+      .td-puck.sin-rumbo .td-puck__cono { opacity: 0; }
+      .td-veh-sombra, .td-veh2d, .td-veh3d, .td-veh3d__capa { position: absolute; inset: 4px 0; display: flex; justify-content: center; }
+      .td-veh3d__capa { inset: 0; }
+      .td-veh-sombra svg, .td-veh2d svg, .td-veh3d__capa svg { height: 100%; width: auto; overflow: visible; }
+      .td-veh-sombra { --sx: 3px; --sy: 4px; transform: rotate(calc(var(--rumbo) * -1)) translate(var(--sx), var(--sy)) rotate(var(--rumbo)); }
+      .td-puck.es-3d .td-veh-sombra { --sx: 8px; --sy: 10px; }
+      .td-veh3d { display: none; }
+      .td-puck.es-3d .td-veh3d { display: block; }
+      .td-puck.es-3d .td-veh2d { display: none; }
+      @keyframes radar-veh-pulso { 0% { transform: scale(.8); opacity: .9; } 100% { transform: scale(2.2); opacity: 0; } }
 
       /* "Vos": punto azul con halo, como el GPS de la app de cadetes */
       .radar-yo { position: relative; width: 44px; height: 44px; pointer-events: none; }
@@ -522,7 +526,7 @@ function injectMapAssets() {
       @keyframes radar-yo-pulso { 0% { transform: scale(.8); opacity: .9; } 100% { transform: scale(2.2); opacity: 0; } }
 
       @media (prefers-reduced-motion: reduce) {
-        .radar-cad__pulso, .radar-yo__halo { animation: none; }
+        .td-puck__halo, .radar-yo__halo { animation: none; }
       }
 
       /* Ventana del cadete al tocarlo */
@@ -669,6 +673,8 @@ async function initMapInstance() {
     new ResizeObserver(() => mapa?.resize()).observe(document.getElementById('radar-mapa-zona'));
   }
   mapa.on('rotate', actualizarAgujaBrujula);
+  // Los vehículos pasan a 3D cuando el mapa se inclina y vuelven al dibujo plano en 2D
+  mapa.on('pitch', () => marcadores.forEach(item => modoPuck(item.puck, mapa)));
   // Si inclina el mapa con el mouse (clic derecho o Ctrl + arrastrar), el selector 2D/3D acompaña lo que se ve
   mapa.on('pitchend', (e) => {
     if (!e.originalEvent) return;
@@ -775,38 +781,66 @@ function contenidoPopup(cadeteObj, pos, isActive, isBusy, d) {
   `;
 }
 
+// Rumbo entre dos puntos [lng, lat], en grados desde el norte
+function rumboEntre([lng1, lat1], [lng2, lat2]) {
+  const r = Math.PI / 180;
+  const y = Math.sin((lng2 - lng1) * r) * Math.cos(lat2 * r);
+  const x = Math.cos(lat1 * r) * Math.sin(lat2 * r) - Math.sin(lat1 * r) * Math.cos(lat2 * r) * Math.cos((lng2 - lng1) * r);
+  return ((Math.atan2(y, x) / r) + 360) % 360;
+}
+function metrosEntre([lng1, lat1], [lng2, lat2]) {
+  const dx = (lng2 - lng1) * 111320 * Math.cos(((lat1 + lat2) / 2) * Math.PI / 180);
+  const dy = (lat2 - lat1) * 110540;
+  return Math.hypot(dx, dy);
+}
+
+// Mueve el vehículo y lo gira hacia donde avanza (o al rumbo del GPS si llega). Con menos de 4 m no se gira:
+// el GPS quieto tiembla y el vehículo daría vueltas solo.
+function moverMarcador(item, lng, lat, rumboGps = null) {
+  const nueva = [Number(lng), Number(lat)];
+  const gps = Number(rumboGps);
+  const rumbo = rumboGps !== null && Number.isFinite(gps) && gps >= 0
+    ? gps
+    : (item.pos && metrosEntre(item.pos, nueva) > 4 ? rumboEntre(item.pos, nueva) : null);
+  if (item.pos && metrosEntre(item.pos, nueva) <= 4 && rumbo === null) {
+    item.marker.setLngLat(nueva);
+    return;
+  }
+  item.pos = nueva;
+  item.marker.setLngLat(nueva);
+  if (rumbo !== null) {
+    item.rumbo = rumbo;
+    item.marker.setRotation(rumbo);
+    rumboPuck(item.puck, rumbo);
+    item.puck.classList.remove('sin-rumbo');
+  }
+}
+
 // Crea o actualiza el marcador de un cadete (sin rehacerlo: así no parpadea ni se cierra su ventana)
 function renderMarkerItem(cadeteObj, pos, isActive, isBusy) {
   const id = claveCadete(cadeteObj);
   const d = datosMarcador(cadeteObj, isActive, isBusy);
-  const enViaje = isActive && isBusy;
-  const vehiculo = tipoVehiculo(cadeteObj.vehiculo_cad || cadeteObj.vehiculo);
-  const firma = `${d.initials}|${d.color}|${enViaje ? vehiculo : ''}`;
+  const vehiculo = cadeteObj.vehiculo_cad || cadeteObj.vehiculo;
   let item = marcadores.get(id);
 
   if (!item) {
-    const el = document.createElement('div');
+    // Apoyado en el mapa: gira con el rumbo y se inclina con el mapa (en 3D se ve con volumen)
+    const { raiz, puck } = crearPuckVehiculo(vehiculo);
+    raiz.classList.add('radar-veh');
     const popup = new window.maplibregl.Popup({ offset: 24, closeButton: false, className: 'radar-popup', maxWidth: '260px' });
-    const marker = new window.maplibregl.Marker({ element: el, anchor: 'center' })
+    const marker = new window.maplibregl.Marker({ element: raiz, rotationAlignment: 'map', pitchAlignment: 'map' })
       .setLngLat([pos.lng, pos.lat])
       .setPopup(popup)
       .addTo(mapa);
-    item = { marker, el, popup, firma: '' };
+    item = { marker, el: raiz, puck, popup, pos: [pos.lng, pos.lat], rumbo: null };
     marcadores.set(id, item);
+    modoPuck(puck, mapa);
   } else {
-    item.marker.setLngLat([pos.lng, pos.lat]);
+    moverMarcador(item, pos.lng, pos.lat, pos.rumbo ?? null);
   }
 
-  if (item.firma !== firma) {
-    item.el.innerHTML = `
-      <div class="radar-cad${enViaje ? ' radar-cad--viaje' : ''}" style="--color: ${d.color}; --pulso: ${d.pulso};">
-        ${isActive ? '<span class="radar-cad__pulso"></span>' : ''}
-        ${enViaje ? `<span class="radar-cad__veh">${svgVehiculo(vehiculo)}</span>` : ''}
-        <span class="radar-cad__ini"></span>
-      </div>`;
-    item.el.querySelector('.radar-cad__ini').textContent = d.initials;
-    item.firma = firma;
-  }
+  cambiarVehiculoPuck(item.puck, vehiculo);
+  item.puck.style.setProperty('--halo', isActive ? d.pulso : 'transparent');
   item.el.title = `${d.name} • ${d.statusText}`;
   item.popup.setHTML(contenidoPopup(cadeteObj, pos, isActive, isBusy, d));
   item.cadete = cadeteObj;
