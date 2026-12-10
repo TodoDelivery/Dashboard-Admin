@@ -1,5 +1,6 @@
 import { supabase } from './conexion_supabase.js';
 import { cargarEstiloMapa } from './mapa_td.js';
+import { svgVehiculo, tipoVehiculo } from './vehiculo_mapa.js';
 
 // Canal oficial de presencia de cadetes en SistemaCadetes
 const CADETES_PRESENCE_CHANNEL = 'cadetes-disponibles';
@@ -488,13 +489,21 @@ function injectMapAssets() {
       }
       #radar-mapa-aviso.oculto { opacity: 0; transform: translate(-50%, -6px); pointer-events: none; }
 
-      /* Cadetes: círculo con iniciales, borde del color del estado y pulso si está activo */
+      /* Cadetes: círculo con iniciales, borde del color del estado y pulso si está activo.
+         En viaje: adentro va su moto o su auto (scripts/vehiculo_mapa.js) y las iniciales en una etiqueta abajo */
       .radar-cad {
         position: relative; width: 40px; height: 40px; border-radius: 50%; cursor: pointer;
         background: #18181F; border: 2px solid var(--color);
         display: flex; align-items: center; justify-content: center;
         font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 11px; color: #fff;
         box-shadow: 0 4px 14px rgba(0, 0, 0, .6);
+      }
+      .radar-cad__veh { display: flex; }
+      .radar-cad__veh svg { height: 30px; width: auto; overflow: visible; }
+      .radar-cad--viaje .radar-cad__ini {
+        position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%);
+        background: #18181F; border: 1px solid var(--color); border-radius: 9999px;
+        font-size: 9px; line-height: 14px; padding: 0 5px; white-space: nowrap;
       }
       .radar-cad__pulso {
         position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--color); background: var(--pulso);
@@ -770,7 +779,9 @@ function contenidoPopup(cadeteObj, pos, isActive, isBusy, d) {
 function renderMarkerItem(cadeteObj, pos, isActive, isBusy) {
   const id = claveCadete(cadeteObj);
   const d = datosMarcador(cadeteObj, isActive, isBusy);
-  const firma = `${d.initials}|${d.color}`;
+  const enViaje = isActive && isBusy;
+  const vehiculo = tipoVehiculo(cadeteObj.vehiculo_cad || cadeteObj.vehiculo);
+  const firma = `${d.initials}|${d.color}|${enViaje ? vehiculo : ''}`;
   let item = marcadores.get(id);
 
   if (!item) {
@@ -788,11 +799,12 @@ function renderMarkerItem(cadeteObj, pos, isActive, isBusy) {
 
   if (item.firma !== firma) {
     item.el.innerHTML = `
-      <div class="radar-cad" style="--color: ${d.color}; --pulso: ${d.pulso};">
+      <div class="radar-cad${enViaje ? ' radar-cad--viaje' : ''}" style="--color: ${d.color}; --pulso: ${d.pulso};">
         ${isActive ? '<span class="radar-cad__pulso"></span>' : ''}
-        <span></span>
+        ${enViaje ? `<span class="radar-cad__veh">${svgVehiculo(vehiculo)}</span>` : ''}
+        <span class="radar-cad__ini"></span>
       </div>`;
-    item.el.querySelector('.radar-cad > span:last-child').textContent = d.initials;
+    item.el.querySelector('.radar-cad__ini').textContent = d.initials;
     item.firma = firma;
   }
   item.el.title = `${d.name} • ${d.statusText}`;
