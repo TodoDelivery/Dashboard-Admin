@@ -223,14 +223,6 @@
       lucide.createIcons();
     }
 
-    async function sha256(message) {
-      const msgBuffer = new TextEncoder().encode(message);
-      const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-      const hashArray = Array.from(new Uint8Array(hashBuffer));
-      const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-      return hashHex;
-    }
-
     async function handleLogin(event) {
       event.preventDefault();
 
@@ -252,13 +244,34 @@
       loadingState.classList.remove("opacity-0", "pointer-events-none");
       loadingState.classList.add("opacity-100");
 
-      // Validar credenciales
-      const passHash = await sha256(pass);
-      const targetHash = await sha256("tododelivery2026");
+      // Validar credenciales con Supabase Auth (cuenta fija de la central, ver scripts/sesion_admin.js)
+      let error = null;
+      try {
+        const [{ supabase }, { EMAIL_CENTRAL, esSesionCentral }] = await Promise.all([
+          import("./scripts/conexion_supabase.js"),
+          import("./scripts/cuenta_central.js")
+        ]);
+        const usuario = user.trim();
+        const email = usuario.includes("@") ? usuario : (usuario.toLowerCase() === "diana" ? EMAIL_CENTRAL : "");
+        if (!email) {
+          error = "Credenciales incorrectas";
+        } else {
+          const { data, error: errAuth } = await supabase.auth.signInWithPassword({ email, password: pass });
+          if (errAuth) {
+            error = "Credenciales incorrectas";
+          } else if (!esSesionCentral(data.session)) {
+            await supabase.auth.signOut();
+            error = "Esta cuenta no tiene acceso a la administración";
+          }
+        }
+      } catch (err) {
+        console.error("[Ingreso] Error:", err);
+        error = "No se pudo conectar. Revisá la conexión e intentá de nuevo.";
+      }
 
-      if (user !== "Diana" || passHash !== targetHash) {
+      if (error) {
         setTimeout(() => {
-          alert("Credenciales incorrectas");
+          alert(error);
           // Revertir botón
           btn.disabled = false;
           btn.classList.add("bg-brand-accent", "hover:bg-brand-accentHover", "shadow-brand-accent/25");
