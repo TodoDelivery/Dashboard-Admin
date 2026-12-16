@@ -120,6 +120,8 @@ async function fetchOrders() {
       longitud_dest,
       id_cadete,
       id_cliente,
+      preferencia_vehiculo,
+      recargo_vehiculo,
       Cadetes ( id_cad, nombre_cad, telef_cad, vehiculo_cad ),
       Clientes ( id_cliente, nombre_cliente, telefono_cliente )
     `)
@@ -468,7 +470,12 @@ window.openOrderModal = (orderId) => {
     cadeteDetail = `${veh}${tel}`;
   }
   setVal('order-view-cadete-detail', cadeteDetail);
-  setVal('order-view-total', `$${order.total.toLocaleString()}`);
+  const recargoVeh = parseFloat(order.raw_data?.recargo_vehiculo) || 0;
+  const prefVeh = order.raw_data?.preferencia_vehiculo;
+  const etiquetaPref = prefVeh && prefVeh !== 'cercano' ? ` · pidió ${prefVeh}` : '';
+  setVal('order-view-total', recargoVeh > 0
+    ? `$${order.total.toLocaleString()} (incluye +$${recargoVeh.toLocaleString()} por vehículo${etiquetaPref})`
+    : `$${order.total.toLocaleString()}${etiquetaPref}`);
   setVal('order-view-time', order.estimatedTime || 'No especificado');
   setVal('order-view-package', order.packageType || 'Estándar');
   setVal('order-view-info', order.raw_data?.inform_pedido || order.destination || 'Sin descripción detallada');

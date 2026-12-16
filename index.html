@@ -185,7 +185,7 @@
 
     <div class="mt-8 pt-6 border-t border-brand-border/60 text-center">
       <p class="text-xs text-zinc-500">
-        Todo Delivery Management System &copy; 2026
+        Todo Delivery Management System &copy; <span data-anio-actual>2026</span>
       </p>
     </div>
   </main>
@@ -193,6 +193,12 @@
   <!-- ========================================== -->
   <!-- 3. CONTROLADOR JS                          -->
   <!-- ========================================== -->
+  <script>
+    // Año del pie siempre actualizado
+    document.querySelectorAll('[data-anio-actual]').forEach((el) => {
+      el.textContent = String(new Date().getFullYear());
+    });
+  </script>
   <script>
     lucide.createIcons();
 

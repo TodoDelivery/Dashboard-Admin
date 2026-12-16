@@ -407,7 +407,7 @@ window.renderSettlementTable = () => {
       <td class="py-4 px-4 font-mono font-bold">
         ${c.settled
           ? `<span class="text-emerald-400 flex items-center gap-1.5 text-xs"><i data-lucide="check-check" class="w-4 h-4"></i> $0 (Caja a Cero)</span>`
-          : `<span class="text-amber-400 flex items-center gap-1.5" title="Monto en efectivo que el cadete debe devolver a la central">
+          : `<span class="text-amber-400 flex items-center gap-1.5" title="Monto que el cadete debe devolver a la central">
                <i data-lucide="arrow-down-right" class="w-4 h-4 text-amber-400"></i> $${pendingOwed.toLocaleString('es-AR')} (Rendir ${pctPendiente})
              </span>`
         }
@@ -521,7 +521,7 @@ window.openSettlementModal = (cadeteId) => {
   if (cashInHandEl) cashInHandEl.innerText = `$${facturadoTurno.toLocaleString('es-AR')}`;
   if (earningsEl) earningsEl.innerText = `+$${gananciaCadete60.toLocaleString('es-AR')}`;
 
-  if (balanceLabel) balanceLabel.innerText = `Efectivo a Rendir a Central (${pctEmpresaTurno}):`;
+  if (balanceLabel) balanceLabel.innerText = `Monto a Rendir a Central (${pctEmpresaTurno}):`;
   if (balanceAmount) {
     balanceAmount.className = "text-brand-gold font-mono text-xl font-extrabold";
     balanceAmount.innerText = `$${efectivoRendir40.toLocaleString('es-AR')}`;
@@ -700,7 +700,7 @@ window.verConstancia = async (idRendicion) => {
     `📦 *Envíos Rendidos:* ${rend.cant_pedidos}\n` +
     `💵 *Facturación Total (100%):* ${pesos(rend.total_facturado)}\n` +
     `🟢 *Ganancia Repartidor (${pctCad}):* +${pesos(rend.monto_cadete)}\n` +
-    `🏦 *Efectivo Rendido a Central (${pctEmp}):* ${pesos(rend.monto_empresa)}\n` +
+    `🏦 *Monto Rendido a Central (${pctEmp}):* ${pesos(rend.monto_empresa)}\n` +
     `💳 *Método:* ${ETIQUETA_METODO[rend.metodo_pago] || rend.metodo_pago}\n` +
     (rend.notas ? `📝 *Nota:* ${rend.notas}\n` : '') +
     `✅ *Estado:* ${anulada ? `ANULADA el ${fechaHora(rend.fecha_anulacion)}` : 'LIQUIDADO A CERO'}\n` +
@@ -710,7 +710,7 @@ window.verConstancia = async (idRendicion) => {
 
   const resumen = `Constancia ${rend.token}${anulada ? ' (ANULADA)' : ''}:\n\n` +
     `- Fecha: ${fechaHora(rend.fecha)}\n- Envíos: ${rend.cant_pedidos}\n- Facturación: ${pesos(rend.total_facturado)}\n` +
-    `- Ganancia Cadete (${pctCad}): +${pesos(rend.monto_cadete)}\n- Efectivo Rendido (${pctEmp}): ${pesos(rend.monto_empresa)}\n\n` +
+    `- Ganancia Cadete (${pctCad}): +${pesos(rend.monto_cadete)}\n- Monto Rendido (${pctEmp}): ${pesos(rend.monto_empresa)}\n\n` +
     `¿Deseas abrir WhatsApp para enviar la constancia al repartidor?`;
   if (confirm(resumen)) {
     const phoneSanitized = (cad.phone || '').replace(/\D/g, '');
