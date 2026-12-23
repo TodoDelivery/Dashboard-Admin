@@ -1,4 +1,5 @@
 import { supabase } from './conexion_supabase.js';
+import { fotoCadete } from './foto_perfil.js';
 
 // =========================================================================
 // ESTADO LOCAL DEL DASHBOARD GENERAL
@@ -247,6 +248,7 @@ async function cargarFlotaCadetes() {
           telef_cad: cad.telef_cad || '',
           vehiculo_cad: cad.vehiculo_cad || 'Moto',
           patente: cad.patente || '',
+          foto_cad: cad.foto_cad,
           estado_cad: estado
         });
       });
@@ -448,8 +450,8 @@ export function renderizarFlota() {
     div.innerHTML = `
       <div class="flex items-center gap-3 min-w-0">
         <div class="relative shrink-0">
-          <div class="w-10 h-10 rounded-xl bg-zinc-800 border border-brand-border flex items-center justify-center font-bold text-xs text-white shadow-inner group-hover:border-brand-accent/50 transition-colors">
-            ${initials}
+          <div class="relative w-10 h-10 rounded-xl bg-zinc-800 border border-brand-border flex items-center justify-center font-bold text-xs text-white shadow-inner group-hover:border-brand-accent/50 transition-colors">
+            ${initials}${fotoCadete(c.foto_cad)}
           </div>
           <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ${dotColor} border-2 border-brand-dark"></span>
         </div>

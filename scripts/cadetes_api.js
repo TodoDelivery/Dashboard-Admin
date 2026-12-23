@@ -1,4 +1,5 @@
 import { supabase } from './conexion_supabase.js';
+import { fotoCadete, fotoCliente } from './foto_perfil.js';
 
 let currentTab = 'cadetes'; // 'cadetes' | 'clientes'
 let cadetes = [];
@@ -209,8 +210,8 @@ window.renderTable = () => {
       tr.innerHTML = `
         <td class="py-4 px-4">
           <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-full bg-zinc-800 border border-brand-border flex items-center justify-center font-bold text-xs text-white">
-              ${initials}
+            <div class="relative w-9 h-9 rounded-full bg-zinc-800 border border-brand-border flex items-center justify-center font-bold text-xs text-white">
+              ${initials}${fotoCadete(c.raw.foto_cad)}
             </div>
             <div>
               <span class="block font-semibold text-white">${c.name}</span>
@@ -308,8 +309,8 @@ window.renderTable = () => {
       tr.innerHTML = `
         <td class="py-4 px-4">
           <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-full bg-brand-accent/10 border border-brand-accent/20 flex items-center justify-center font-bold text-xs text-brand-accent">
-              ${initials}
+            <div class="relative w-9 h-9 rounded-full bg-brand-accent/10 border border-brand-accent/20 flex items-center justify-center font-bold text-xs text-brand-accent">
+              ${initials}${fotoCliente(cl.raw.foto_cliente)}
             </div>
             <div>
               <span class="block font-semibold text-white">${cl.name}</span>

@@ -5,7 +5,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 // Variables de Conexión (URL base del proyecto de Supabase)
-const SUPABASE_URL = 'https://zngfzdcipqbddmyuqaht.supabase.co';
+export const SUPABASE_URL = 'https://zngfzdcipqbddmyuqaht.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_4fmNtN1o4x20cXTNuGGPow_ZG01UHIB'; // Clave pública 'anon'
 
 // Inicialización del Cliente Supabase

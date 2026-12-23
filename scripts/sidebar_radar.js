@@ -1,4 +1,5 @@
 import { supabase } from './conexion_supabase.js';
+import { fotoCadete } from './foto_perfil.js';
 import { cargarEstiloMapa } from './mapa_td.js';
 import { crearPuckVehiculo, cambiarVehiculoPuck, rumboPuck, modoPuck } from './vehiculo_mapa.js';
 
@@ -925,8 +926,8 @@ function updateModalList() {
     btn.className = 'w-full flex items-center justify-between p-2.5 rounded-xl bg-brand-card border border-brand-border hover:border-brand-accent/50 text-left transition-all group';
     btn.innerHTML = `
       <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center font-bold text-xs text-white border border-brand-border">
-          ${initials}
+        <div class="relative w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center font-bold text-xs text-white border border-brand-border">
+          ${initials}${fotoCadete(c.foto_cad)}
         </div>
         <div>
           <h5 class="text-xs font-bold text-white group-hover:text-brand-accent transition-colors truncate max-w-[120px]">${name}</h5>

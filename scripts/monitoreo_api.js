@@ -1,4 +1,5 @@
 import { supabase } from './conexion_supabase.js';
+import { fotoCadete, fotoCliente } from './foto_perfil.js';
 
 let orders = [];
 let availableCadetes = [];
@@ -339,6 +340,8 @@ function renderCardList(containerId, list) {
       statusBadge = `<span class="text-[10px] font-semibold text-brand-gold bg-brand-gold/10 px-1.5 py-0.5 rounded border border-brand-gold/20 truncate max-w-full">${order.packageType}</span>`;
     }
 
+    const fotoDelCliente = allClientesCache.get(order.raw_data.id_cliente)?.foto_cliente;
+
     card.innerHTML = `
       <div class="flex items-start justify-between gap-2">
         <div class="flex items-center gap-x-2 gap-y-1.5 flex-wrap min-w-0">
@@ -368,7 +371,10 @@ function renderCardList(containerId, list) {
       </div>
 
       <div onclick="event.stopPropagation(); window.openOrderModal('${order.id}')" class="p-2 bg-brand-dark/70 rounded-xl border border-brand-border/60 text-[11px] text-zinc-400 flex items-center justify-between hover:border-zinc-500 transition-colors" title="Ver detalles del pedido">
-        <span class="truncate">Cliente: <strong class="text-zinc-200">${order.customer}</strong></span>
+        <span class="flex items-center gap-2 min-w-0">
+          ${fotoDelCliente ? `<span class="relative w-6 h-6 rounded-full shrink-0">${fotoCliente(fotoDelCliente)}</span>` : ''}
+          <span class="truncate">Cliente: <strong class="text-zinc-200">${order.customer}</strong></span>
+        </span>
         <span class="text-zinc-400 font-mono text-[10px] flex items-center gap-1 hover:text-white">
           <i data-lucide="file-text" class="w-3 h-3 text-brand-gold"></i> Detalles
         </span>
@@ -377,7 +383,7 @@ function renderCardList(containerId, list) {
       <div class="pt-2 border-t border-brand-border/60 flex items-center justify-between gap-2 flex-wrap">
         <div class="flex items-center gap-1.5 min-w-0">
           ${order.cadete 
-            ? `<div class="w-6 h-6 rounded-full bg-zinc-800 text-white text-[10px] flex items-center justify-center font-bold">${order.cadete.split(' ').map(n=>n[0]).join('').substring(0,2)}</div>
+            ? `<div class="relative w-6 h-6 rounded-full bg-zinc-800 text-white text-[10px] flex items-center justify-center font-bold">${order.cadete.split(' ').map(n=>n[0]).join('').substring(0,2)}${fotoCadete(allCadetesCache.get(order.raw_data.id_cadete)?.foto_cad)}</div>
                <span class="text-xs text-zinc-300 font-medium truncate max-w-[110px]">${order.cadete}</span>`
             : (isCancelled
                 ? `<span class="text-xs text-zinc-500 font-medium flex items-center gap-1"><i data-lucide="x-circle" class="w-3.5 h-3.5"></i> Anulado</span>`

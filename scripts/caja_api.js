@@ -1,4 +1,5 @@
 import { supabase } from './conexion_supabase.js';
+import { fotoCadete } from './foto_perfil.js';
 
 // =========================================================================
 // ESTADO GLOBAL DE CAJA Y RENDICIONES (CASHOUT)
@@ -134,7 +135,8 @@ async function fetchSettlements() {
         alias_cad,
         vehiculo_cad,
         patente,
-        estado_cad
+        estado_cad,
+        foto_cad
       ),
       Clientes (
         id_cliente,
@@ -194,6 +196,7 @@ async function fetchSettlements() {
         id: cadeteId,
         name: nombre,
         avatar: initials,
+        foto: cadInfo.foto_cad,
         phone: cadInfo.telef_cad || 'Sin teléfono',
         alias: cadInfo.alias_cad || '-',
         vehicle: cadInfo.vehiculo_cad || 'Moto',
@@ -369,8 +372,8 @@ window.renderSettlementTable = () => {
     tr.innerHTML = `
       <td class="py-4 px-4">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-zinc-800/90 border border-brand-border flex items-center justify-center font-bold text-xs text-white shadow-inner">
-            ${c.avatar}
+          <div class="relative w-10 h-10 rounded-xl bg-zinc-800/90 border border-brand-border flex items-center justify-center font-bold text-xs text-white shadow-inner">
+            ${c.avatar}${fotoCadete(c.foto)}
           </div>
           <div>
             <div class="flex items-center gap-2">
